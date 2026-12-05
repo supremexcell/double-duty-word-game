@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Double Duty — One Word, Two Meanings</title>
+<style>
+  :root{
+    --bg:#0f1226; --panel:#1a1e3a; --panel2:#232847; --ink:#f4f1e8; --muted:#a9aecf;
+    --line:#343a63; --gold:#ffc53d; --green:#3ddc84; --red:#ff5d5d; --blue:#6ea8ff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    min-height:100vh; display:flex; flex-direction:column; align-items:center;
+  }
+  #app{width:min(680px,100%); padding:20px 16px 32px}
+  header{text-align:center; margin:6px 0 18px}
+  h1{font-size:2.1rem; margin:0; letter-spacing:.5px}
+  h1 .duty{color:var(--gold)}
+  .tagline{color:var(--muted); margin:6px 0 0; font-size:1rem}
+  .card{
+    background:var(--panel); border:1px solid var(--line); border-radius:14px;
+    padding:16px 18px; margin:12px 0;
+  }
+  .clue{font-size:1.25rem; line-height:1.45; margin:0}
+  .clue .lab{
+    display:inline-block; font-size:.72rem; font-weight:700; letter-spacing:.12em;
+    color:var(--blue); border:1px solid var(--blue); border-radius:999px;
+    padding:2px 9px; margin-right:8px; vertical-align:2px;
+  }
+  .clue.lit{border-color:var(--green); background:#123324}
+  .clue.lit .lab{color:var(--green); border-color:var(--green)}
+  .clue.lit .txt{color:#c9f5da}
+  .clue.wrong{border-color:var(--red); background:#33161d}
+  .hud{display:flex; gap:8px; flex-wrap:wrap; margin:0 0 12px}
+  .pill{
+    flex:1; min-width:90px; text-align:center; background:var(--panel2);
+    border:1px solid var(--line); border-radius:10px; padding:8px 4px;
+  }
+  .pill .k{font-size:.68rem; letter-spacing:.1em; color:var(--muted); text-transform:uppercase}
+  .pill .v{font-size:1.25rem; font-weight:700}
+  .pill .v.lives{color:#ff7b7b; letter-spacing:2px}
+  .timerbar{height:10px; background:var(--panel2); border-radius:999px; overflow:hidden; margin:0 0 14px; border:1px solid var(--line)}
+  .timerbar > div{height:100%; background:var(--gold); width:100%; transition:width .2s linear}
+  .timerbar.low > div{background:var(--red)}
+  .answer-row{display:flex; gap:8px; margin:14px 0 6px}
+  #guess{
+    flex:1; font-size:1.4rem; padding:12px 14px; border-radius:10px;
+    border:2px solid var(--line); background:#0b0e20; color:var(--ink);
+    text-transform:uppercase; letter-spacing:.18em; outline:none; min-width:0;
+  }
+  #guess:focus{border-color:var(--gold)}
+  button{
+    font-family:inherit; cursor:pointer; border:none; border-radius:10px;
+    font-weight:700; color:#17131a;
+  }
+  .btn-go{background:var(--gold); font-size:1.05rem; padding:12px 20px}
+  .btn-go:disabled{background:#5a5340; color:#b9b39a; cursor:default}
+  .btn-ghost{background:transparent; color:var(--muted); border:1px solid var(--line); padding:10px 16px; font-size:.95rem}
+  .btn-ghost:hover{color:var(--ink); border-color:var(--muted)}
+  .btn-big{background:var(--gold); font-size:1.2rem; padding:14px 28px; width:100%}
+  .slots{display:flex; gap:6px; justify-content:center; margin:10px 0 2px; flex-wrap:wrap}
+  .slot{
+    width:34px; height:44px; border:2px solid var(--line); border-radius:8px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.3rem; font-weight:700; color:var(--muted); background:var(--panel2);
+  }
+  .slot.on{color:var(--ink); border-color:var(--gold)}
+  .hintline{text-align:center; color:var(--muted); font-size:.9rem; margin:4px 0 0}
+  #kbd{display:grid; grid-template-columns:repeat(10,1fr); gap:5px; margin-top:14px}
+  #kbd button{
+    background:var(--panel2); color:var(--ink); border:1px solid var(--line);
+    padding:10px 0; font-size:1rem; border-radius:8px;
+  }
+  #kbd button:hover{border-color:var(--gold)}
+  #kbd button.wide{grid-column:span 2}
+  #feedback{
+    min-height:1.6em; text-align:center; font-size:1.1rem; font-weight:700; margin:10px 0 0;
+  }
+  #feedback.good{color:var(--green)}
+  #feedback.bad{color:var(--red)}
+  .rules{color:var(--muted); line-height:1.6; font-size:.98rem}
+  .rules b{color:var(--ink)}
+  .rules li{margin:6px 0}
+  .big-score{font-size:3rem; font-weight:800; text-align:center; margin:6px 0 0}
+  .center{text-align:center}
+  .missed{margin:8px 0 0; padding:0; list-style:none}
+  .missed li{padding:8px 10px; border-top:1px solid var(--line); font-size:.95rem; line-height:1.5}
+  .missed b{color:var(--gold)}
+  footer{color:var(--muted); font-size:.8rem; text-align:center; margin-top:22px; line-height:1.5}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+  .shake{animation:shake .35s ease}
+  [hidden]{display:none !important}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>DOUBLE <span class="duty">DUTY</span></h1>
+    <p class="tagline">One word. Two meanings. Can you find it?</p>
+  </header>
+
+  <!-- START SCREEN -->
+  <section id="screen-start">
+    <div class="card">
+      <p class="clue"><span class="lab">MEANING 1</span><span class="txt">the edge of a river</span></p>
+    </div>
+    <div class="card">
+      <p class="clue"><span class="lab">MEANING 2</span><span class="txt">where you keep your money</span></p>
+    </div>
+    <p class="center" style="font-size:1.4rem;margin:8px 0 2px">The answer is <b style="color:var(--gold)">BANK</b></p>
+    <p class="center" style="color:var(--muted);margin-top:2px">Every word in this game does double duty.</p>
+    <div class="card rules">
+      <ul>
+        <li><b>60 seconds</b> per round, <b>10 words</b> per round.</li>
+        <li>Type the one word that fits <b>both</b> meanings. Press Enter or tap <b>GO</b>.</li>
+        <li><b>3 lives.</b> A wrong answer or a skip costs one life.</li>
+        <li>Correct answers score <b>10</b> — a streak of <b>3+</b> in a row pays <b>double</b>.</li>
+        <li>Each round gets trickier: everyday words, then cards and animals, then the real brain-twisters.</li>
+        <li><b>120</b> hand-checked double-meaning words. No repeats until you have seen them all.</li>
+      </ul>
+    </div>
+    <button class="btn-big" id="btn-start">▶ START ROUND 1</button>
+    <p class="center" style="color:var(--muted);font-size:.9rem">Keyboard or on-screen keys — your choice.</p>
+  </section>
+
+  <!-- PLAY SCREEN -->
+  <section id="screen-play" hidden>
+    <div class="hud">
+      <div class="pill"><div class="k">Round</div><div class="v" id="hud-round">1</div></div>
+      <div class="pill"><div class="k">Score</div><div class="v" id="hud-score">0</div></div>
+      <div class="pill"><div class="k">Streak</div><div class="v" id="hud-streak">0</div></div>
+      <div class="pill"><div class="k">Word</div><div class="v" id="hud-word">1 / 10</div></div>
+      <div class="pill"><div class="k">Lives</div><div class="v lives" id="hud-lives">♥♥♥</div></div>
+      <div class="pill"><div class="k">Time</div><div class="v" id="hud-time">60</div></div>
+    </div>
+    <div class="timerbar" id="timerbar"><div></div></div>
+    <div class="card clue" id="clue-a"><p class="clue"><span class="lab">MEANING 1</span><span class="txt" id="clue-a-txt"></span></p></div>
+    <div class="card clue" id="clue-b"><p class="clue"><span class="lab">MEANING 2</span><span class="txt" id="clue-b-txt"></span></p></div>
+    <div class="slots" id="slots"></div>
+    <p class="hintline" id="hintline"></p>
+    <div class="answer-row">
+      <input id="guess" type="text" autocomplete="off" autocapitalize="characters"
+             spellcheck="false" maxlength="12" placeholder="TYPE THE WORD" aria-label="Your answer">
+      <button class="btn-go" id="btn-go">GO</button>
+    </div>
+    <div id="kbd" aria-label="On-screen keyboard"></div>
+    <p id="feedback" aria-live="polite"></p>
+    <p class="center"><button class="btn-ghost" id="btn-skip">Skip this word (−1 life)</button></p>
+  </section>
+
+  <!-- ROUND SUMMARY SCREEN -->
+  <section id="screen-round" hidden>
+    <h2 class="center" id="round-title" style="margin:8px 0">Round complete!</h2>
+    <p class="big-score" id="round-score">0</p>
+    <p class="center" style="color:var(--muted)" id="round-detail"></p>
+    <div class="card">
+      <p class="center" style="margin:0" id="round-next"></p>
+    </div>
+    <button class="btn-big" id="btn-next-round">NEXT ROUND ▶</button>
+  </section>
+
+  <!-- GAME OVER SCREEN -->
+  <section id="screen-over" hidden>
+    <h2 class="center" style="margin:8px 0">Game over</h2>
+    <p class="big-score" id="final-score">0</p>
+    <p class="center" style="color:var(--muted)" id="final-detail"></p>
+    <div class="card" id="missed-card" hidden>
+      <p style="margin:0 0 4px"><b>Words you missed — now you know them:</b></p>
+      <ul class="missed" id="missed-list"></ul>
+    </div>
+    <button class="btn-big" id="btn-again">↻ PLAY AGAIN</button>
+  </section>
+
+  <footer>
+    Double Duty — 120 double-meaning words, bundled in this file.<br>
+    Works offline. No sign-up, no ads, no tracking.
+  </footer>
+</div>
+<script>
+"use strict";
+/* DOUBLE DUTY word list: [word, meaning 1, meaning 2, tier]
+   Every entry is a genuine homonym — one spelling, two genuinely different
+   meanings. Tier 1: everyday words. Tier 2: animals, cards, household.
+   Tier 3: heteronyms (spelling same, sound differs) and trickier pairs.
+   Hand-checked 5 Dec 2026; any doubtful word was dropped, not kept. */
+const WORDS = [
+/* ---- Tier 1: everyday ---- */
+["BANK","the edge of a river","where you keep your money",1],
+["BAT","a flying night mammal","to hit a ball in baseball",1],
+["DATE","a sweet brown fruit","a day on the calendar",1],
+["FAIR","just and honest","a carnival with rides",1],
+["ROCK","a hard stone","loud guitar music",1],
+["BARK","the sound a dog makes","the skin of a tree",1],
+["SEAL","a sea mammal","to close an envelope shut",1],
+["FAN","it blows cool air","a devoted supporter",1],
+["SPRING","the season after winter","a metal coil that bounces",1],
+["FALL","the season after summer","to drop down suddenly",1],
+["WAVE","a swell rolling in the sea","to greet with your hand",1],
+["LIGHT","not heavy at all","brightness from the sun",1],
+["MATCH","a stick that makes fire","a contest between two teams",1],
+["PARK","a green public space","to leave your car",1],
+["BOWL","a round dish for soup","to roll a ball down a lane",1],
+["CRANE","a tall wading bird","a machine that lifts heavy loads",1],
+["MOUSE","a small grey rodent","it moves the pointer on screen",1],
+["NAIL","the hard plate on a fingertip","a small metal spike",1],
+["RING","jewellery worn on a finger","the sound of a bell",1],
+["TRAIN","a railway vehicle","to practise a skill",1],
+["TIRE","the rubber around a wheel","to grow weary",1],
+["PLANE","a flying machine","a perfectly flat surface",1],
+["PLANT","a green living thing","to put seeds in the soil",1],
+["LETTER","a written message","a symbol such as A or B",1],
+["NOTE","a short written message","a single musical sound",1],
+["KEY","it opens a lock","a button you press to type",1],
+["COAT","an outer garment","a layer of paint",1],
+["PALM","a tropical tree","the inside of your hand",1],
+["PEN","a tool for writing","an enclosure for animals",1],
+["PAGE","a sheet in a book","to call someone over a speaker",1],
+["BOOK","a bound volume to read","to reserve a table",1],
+["JAM","a sweet fruit spread","a traffic blockage",1],
+["BOLT","a metal fastener","to run away suddenly",1],
+["DRILL","a tool that makes holes","a practice exercise",1],
+["SAW","a tool for cutting wood","the past tense of SEE",1],
+["HAMMER","a tool for hitting nails","to hit again and again",1],
+["FILE","a tool for smoothing wood","a folder of papers",1],
+["RULER","a straight measuring stick","a king or queen",1],
+["CLIP","a small fastener","a short video",1],
+["STAMP","a postage mark","to step down hard",1],
+["TAPE","a sticky strip","to record on video",1],
+["WIRE","a thin metal thread","to send money electronically",1],
+["SWITCH","a control for a light","to swap things around",1],
+["PLUG","it fits a wall socket","to block a leak",1],
+/* ---- Tier 2: animals, cards, household ---- */
+["CELL","a small prison room","the tiny unit of all life",2],
+["ORGAN","a body part like the heart","a large musical instrument",2],
+["IRON","a strong grey metal","a tool to press clothes",2],
+["COPPER","a reddish metal","a police officer (slang)",2],
+["TIN","a soft grey metal","a can of beans",2],
+["DUCK","a water bird that quacks","to lower your head quickly",2],
+["FLY","a buzzing insect","to travel through the air",2],
+["BEE","a buzzing honey insect","a spelling contest",2],
+["BEAR","a large furry animal","to carry a heavy weight",2],
+["WOLF","a wild dog-like animal","to eat greedily",2],
+["FOX","a clever red animal","a very clever person",2],
+["SHARK","a toothed sea predator","someone who lends money illegally",2],
+["RAY","a flat sea fish","a beam of light",2],
+["SOLE","a flat sea fish","the bottom of a shoe",2],
+["CRAB","a clawed sea creature","to grumble and complain",2],
+["SNAKE","a legless reptile","a treacherous person",2],
+["MOLE","a burrowing animal","a spy inside an organisation",2],
+["RAT","a large rodent","someone who betrays a secret",2],
+["BADGER","a black-and-white burrower","to pester again and again",2],
+["WEASEL","a small furry hunter","a sneaky untrustworthy person",2],
+["JAGUAR","a big spotted cat","a luxury car brand",2],
+["MUSTANG","a wild horse","a Ford sports car",2],
+["EAGLE","a bird of prey","two under par in golf",2],
+["ACE","the highest playing card","a top expert",2],
+["JACK","a card between ten and queen","a tool that lifts a car",2],
+["QUEEN","a card between jack and king","a female monarch",2],
+["KING","the highest face card","a male monarch",2],
+["JOKER","the wild card in the deck","a person who jokes a lot",2],
+["TRUMP","the winning suit in cards","to beat or outdo",2],
+["DECK","a pack of playing cards","the floor of a ship",2],
+["SUIT","a matching jacket and trousers","hearts, spades, clubs or diamonds",2],
+["HAND","fingers and palm","one round of a card game",2],
+["DEAL","to hand out cards","a good bargain",2],
+["CHIP","a thin fried potato slice","a token used in poker",2],
+["POT","you cook soup in it","the prize money in a card game",2],
+["BLUFF","a steep cliff","to pretend you hold good cards",2],
+["RAISE","to lift something up","to increase a bet in poker",2],
+["FOLD","to bend paper in half","to quit a hand in poker",2],
+["DRAW","to make a picture with a pencil","to take a card from the deck",2],
+["CALL","to shout out loud","to match a bet in poker",2],
+["TABLE","you eat dinner at it","a grid of numbers",2],
+["CHAIR","you sit on it","the person who runs a meeting",2],
+["BED","you sleep in it","the bottom of a river",2],
+["BLANKET","keeps you warm in bed","a thick layer of snow",2],
+["SHEET","covers a mattress","a single page of paper",2],
+["CURTAIN","hangs over a window","the end of a performance",2],
+["SHADE","blocks sunlight at a window","an area out of the sun",2],
+["COMB","you run it through hair","to search a place carefully",2],
+/* ---- Tier 3: heteronyms and trickier pairs ---- */
+["BOW","a knot with two loops","to bend forward politely",3],
+["TEAR","a drop from your eye","to rip paper apart",3],
+["WIND","moving air outside","to twist a clock key",3],
+["CLOSE","to shut a door","nearby, not far away",3],
+["ROW","a straight line","to paddle a boat",3],
+["SOW","to plant seeds","a female pig",3],
+["DOVE","a peaceful white bird","the past tense of DIVE",3],
+["LEAD","a heavy grey metal","to guide a group",3],
+["BASS","a freshwater fish","a very low musical sound",3],
+["WOUND","an injury to the skin","the past tense of WIND (to twist)",3],
+["DESERT","a dry sandy land","to abandon someone",3],
+["PRESENT","a gift in wrapping paper","happening right now",3],
+["OBJECT","a thing you can touch","to disagree or protest",3],
+["CONTEST","a competition with a prize","to dispute a decision",3],
+["RECORD","a vinyl music disc","to capture on video",3],
+["PERFECT","without any flaws","to make something flawless",3],
+["CONTENT","what is inside a box","happy and satisfied",3],
+["ADDRESS","where someone lives","to speak to a crowd",3],
+["MINT","a fresh green herb","where coins are made",3],
+["LIME","a sour green citrus","a white powder spread on soil",3],
+["STABLE","a barn for horses","steady, not wobbly",3],
+["NOVEL","a long fictional book","brand new and unusual",3],
+["CLUB","a social group","a thick stick used as a weapon",3],
+["DIAMOND","a sparkling gem","the field where baseball is played",3],
+["HEART","the organ that pumps blood","a red suit in a card deck",3],
+["SPADE","a tool for digging","a black suit in a card deck",3],
+["CROWN","what a king wears","the top of your head",3],
+["CURRENT","the flow of a river","happening right now",3]
+];
+const WORD_COUNT = WORDS.length; /* 120 */
+const ROUND_SECONDS = 60, WORDS_PER_ROUND = 10, MAX_LIVES = 3;
+
+const $ = id => document.getElementById(id);
+const screens = {start:$("screen-start"), play:$("screen-play"), round:$("screen-round"), over:$("screen-over")};
+function show(name){ for (const k in screens) screens[k].hidden = (k !== name); }
+
+const state = {
+  round: 1, score: 0, lives: MAX_LIVES, streak: 0, bestStreak: 0,
+  solved: 0, wordIndex: 0, timeLeft: ROUND_SECONDS, timer: null,
+  current: null, pool: [], used: new Set(), missed: [], locked: false,
+  roundSolved: 0
+};
+
+function shuffle(arr){
+  for (let i = arr.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+function tierForRound(r){ return r === 1 ? 1 : r === 2 ? 2 : 3; }
+function buildPool(){
+  const tier = tierForRound(state.round);
+  let avail = WORDS.filter(w => w[3] === tier && !state.used.has(w[0]));
+  if (avail.length < WORDS_PER_ROUND){
+    // pool exhausted: reshuffle the whole tier (all words seen at least once)
+    state.used = new Set([...state.used].filter(w => !WORDS.some(x => x[0] === w && x[3] === tier)));
+    avail = WORDS.filter(w => w[3] === tier);
+  }
+  state.pool = shuffle(avail.slice()).slice(0, WORDS_PER_ROUND);
+  state.wordIndex = 0;
+}
+
+function renderSlots(){
+  const box = $("slots"); box.innerHTML = "";
+  const n = state.current[0].length;
+  for (let i = 0; i < n; i++){
+    const s = document.createElement("div");
+    s.className = "slot"; s.id = "slot-" + i; s.textContent = "·";
+    box.appendChild(s);
+  }
+  $("hintline").textContent = n + " letters";
+}
+function updateSlots(){
+  const val = $("guess").value.toUpperCase();
+  for (let i = 0; i < state.current[0].length; i++){
+    const s = $("slot-" + i);
+    if (!s) continue;
+    s.textContent = val[i] || "·";
+    s.classList.toggle("on", !!val[i]);
+  }
+}
+function updateHud(){
+  $("hud-round").textContent = state.round;
+  $("hud-score").textContent = state.score;
+  $("hud-streak").textContent = state.streak;
+  $("hud-word").textContent = (Math.min(state.wordIndex + 1, WORDS_PER_ROUND)) + " / " + WORDS_PER_ROUND;
+  $("hud-lives").textContent = "♥".repeat(state.lives) + "♡".repeat(MAX_LIVES - state.lives);
+  $("hud-time").textContent = state.timeLeft;
+  const bar = $("timerbar");
+  bar.firstElementChild.style.width = (state.timeLeft / ROUND_SECONDS * 100) + "%";
+  bar.classList.toggle("low", state.timeLeft <= 10);
+}
+function setFeedback(msg, kind){
+  const f = $("feedback");
+  f.textContent = msg; f.className = kind || "";
+}
+function showWord(){
+  state.current = state.pool[state.wordIndex];
+  state.used.add(state.current[0]);
+  $("clue-a-txt").textContent = state.current[1];
+  $("clue-b-txt").textContent = state.current[2];
+  $("clue-a").classList.remove("lit","wrong","shake");
+  $("clue-b").classList.remove("lit","wrong","shake");
+  $("guess").value = ""; $("guess").maxLength = state.current[0].length;
+  $("guess").disabled = false; $("btn-go").disabled = false;
+  renderSlots(); updateHud();
+  setFeedback("", "");
+  state.locked = false;
+  $("guess").focus();
+}
+function startTimer(){
+  clearInterval(state.timer);
+  state.timeLeft = ROUND_SECONDS;
+  state.timer = setInterval(() => {
+    state.timeLeft--;
+    updateHud();
+    if (state.timeLeft <= 0) endRound("Time up!");
+  }, 1000);
+}
+function startRound(){
+  state.roundSolved = 0;
+  buildPool();
+  show("play");
+  showWord();
+  startTimer();
+}
+function lightBoth(ok){
+  $("clue-a").classList.add(ok ? "lit" : "wrong");
+  $("clue-b").classList.add(ok ? "lit" : "wrong");
+  if (!ok){ $("clue-a").classList.add("shake"); $("clue-b").classList.add("shake"); }
+}
+function afterAnswer(delay){
+  state.locked = true;
+  $("guess").disabled = true; $("btn-go").disabled = true;
+  setTimeout(() => {
+    if (state.lives <= 0) return gameOver();
+    state.wordIndex++;
+    if (state.wordIndex >= WORDS_PER_ROUND) return endRound("Round complete!");
+    showWord();
+  }, delay);
+}
+function submitAnswer(){
+  if (state.locked || !state.current) return;
+  const guess = $("guess").value.trim().toUpperCase();
+  if (!guess) return;
+  const answer = state.current[0];
+  if (guess === answer){
+    state.streak++;
+    state.bestStreak = Math.max(state.bestStreak, state.streak);
+    const pts = state.streak >= 3 ? 20 : 10;
+    state.score += pts; state.solved++; state.roundSolved++;
+    lightBoth(true);
+    setFeedback(state.streak >= 3
+      ? "✓ " + answer + " — both meanings lit up! Streak ×2: +" + pts
+      : "✓ " + answer + " — both meanings fit! +" + pts, "good");
+    updateHud();
+    afterAnswer(1400);
+  } else {
+    state.lives--; state.streak = 0;
+    state.missed.push(state.current);
+    lightBoth(false);
+    setFeedback("✗ Not " + guess + " — it was " + answer + ". −1 life", "bad");
+    updateHud();
+    afterAnswer(2200);
+  }
+}
+function skipWord(){
+  if (state.locked || !state.current) return;
+  state.lives--; state.streak = 0;
+  state.missed.push(state.current);
+  lightBoth(false);
+  setFeedback("Skipped — it was " + state.current[0] + ". −1 life", "bad");
+  updateHud();
+  afterAnswer(2200);
+}
+function endRound(title){
+  clearInterval(state.timer);
+  $("round-title").textContent = title;
+  $("round-score").textContent = state.score;
+  $("round-detail").textContent =
+    state.roundSolved + " of " + WORDS_PER_ROUND + " solved this round · " +
+    state.solved + " solved in total · best streak " + state.bestStreak +
+    " · " + state.lives + (state.lives === 1 ? " life" : " lives") + " left";
+  const nextTier = tierForRound(state.round + 1);
+  $("round-next").textContent = state.round + 1 <= 2
+    ? "Round " + (state.round + 1) + " brings tier " + nextTier + " words — trickier meanings ahead."
+    : "Round " + (state.round + 1) + " stays on tier 3 — the real brain-twisters.";
+  show("round");
+}
+function gameOver(){
+  clearInterval(state.timer);
+  $("final-score").textContent = state.score;
+  $("final-detail").textContent =
+    state.solved + " word" + (state.solved === 1 ? "" : "s") + " solved · " +
+    state.round + (state.round === 1 ? " round" : " rounds") + " played · best streak " + state.bestStreak;
+  const list = $("missed-list");
+  list.innerHTML = "";
+  const seen = new Set();
+  state.missed.forEach(w => {
+    if (seen.has(w[0])) return; seen.add(w[0]);
+    const li = document.createElement("li");
+    li.innerHTML = "<b>" + w[0] + "</b> — " + w[1] + " / " + w[2];
+    list.appendChild(li);
+  });
+  $("missed-card").hidden = list.children.length === 0;
+  show("over");
+}
+
+/* On-screen keyboard */
+(function buildKeyboard(){
+  const rows = ["QWERTYUIOP","ASDFGHJKL","ZXCVBNM"];
+  const kbd = $("kbd");
+  rows.forEach(row => {
+    for (const ch of row){
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = ch;
+      b.addEventListener("click", () => {
+        if ($("guess").disabled) return;
+        const g = $("guess");
+        if (g.value.length < g.maxLength){ g.value += ch; updateSlots(); }
+        g.focus();
+      });
+      kbd.appendChild(b);
+    }
+  });
+  const del = document.createElement("button");
+  del.type = "button"; del.textContent = "⌫"; del.className = "wide";
+  del.addEventListener("click", () => {
+    const g = $("guess"); g.value = g.value.slice(0, -1); updateSlots(); g.focus();
+  });
+  kbd.appendChild(del);
+  const ent = document.createElement("button");
+  ent.type = "button"; ent.textContent = "ENTER"; ent.className = "wide";
+  ent.addEventListener("click", submitAnswer);
+  kbd.appendChild(ent);
+})();
+
+$("btn-go").addEventListener("click", submitAnswer);
+$("btn-skip").addEventListener("click", skipWord);
+$("guess").addEventListener("input", updateSlots);
+$("guess").addEventListener("keydown", e => { if (e.key === "Enter") submitAnswer(); });
+$("btn-start").addEventListener("click", () => {
+  state.round = 1; state.score = 0; state.lives = MAX_LIVES; state.streak = 0;
+  state.bestStreak = 0; state.solved = 0; state.used = new Set(); state.missed = [];
+  startRound();
+});
+$("btn-next-round").addEventListener("click", () => { state.round++; startRound(); });
+$("btn-again").addEventListener("click", () => {
+  state.round = 1; state.score = 0; state.lives = MAX_LIVES; state.streak = 0;
+  state.bestStreak = 0; state.solved = 0; state.used = new Set(); state.missed = [];
+  startRound();
+});
+</script>
+</body>
+</html>
