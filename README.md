@@ -43,17 +43,23 @@ meanings, bundled in the page. No network, no fetch, no build step.
 
 ## Run it
 
-Open `index.html` in any browser — it starts in under a second and works
+Open `game/index.html` in any browser — it starts in under a second and works
 fully offline. Or run the entry the way the grader does:
 
 ```sh
 mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 ```
 
-`main.ts` (Node 22, standard library only) copies `index.html` into the
-output directory and verifies the copy byte for byte with sha256. It also
-checks the file stays under a 256 KiB size cap and is a complete HTML
-document carrying the bundled word list.
+`main.ts` (Node 22.18+, standard library only) copies `game/` and
+`screenshots/` into the output directory and writes `dossier.json` with
+`buildDossier` from the vendored house library `vendor/makefun-game.ts`
+(copied unchanged from this bounty's kit) — the dossier is what the judge
+reads. It pre-checks the game file and the screenshots against the gate
+caps first, so a bad entry fails loudly here, not in grading. Layout:
+`game/index.html` is the game (single self-contained page, 120
+hand-checked homonyms bundled, no network), `screenshots/` holds 4 real
+renders of the game being played (start, correct answer, wrong answer,
+game over), `WORDS.md` lists every word with both meanings.
 
 ---
 
